@@ -1,5 +1,6 @@
 import tempfile, unittest
 from pathlib import Path
+from identity_boundary import VerifiedPrincipal
 from tenant_boundary import TenantBoundaryError, resolve_tenant_context
 from tenant_membership_store import SQLiteTenantMembershipStore
 A="11111111-1111-4111-8111-111111111111"; B="22222222-2222-4222-8222-222222222222"
@@ -13,8 +14,9 @@ class MembershipStoreTests(unittest.TestCase):
   self.assertEqual(self.store.lookup_active_tenant(ISS,SUB),A)
   self.assertEqual(self.store.lookup_active_membership(ISS,SUB),{"tenant_id":A,"role":"admin"})
  def test_missing_membership_returns_none_and_resolver_fails_closed(self):
+  principal=VerifiedPrincipal(issuer=ISS,subject=SUB,audience="business-os-api",token_id="membership-test",issued_at=1,expires_at=2,scopes=frozenset(),roles=frozenset())
   self.assertIsNone(self.store.lookup_active_tenant(ISS,SUB))
-  with self.assertRaises(TenantBoundaryError): resolve_tenant_context(type("P",(),{"issuer":ISS,"subject":SUB})(),self.store.lookup_active_tenant)
+  with self.assertRaises(TenantBoundaryError): resolve_tenant_context(principal,self.store.lookup_active_tenant)
  def test_disabled_membership_is_not_resolved(self):
   self.store.add_membership(ISS,SUB,A); self.store.set_membership_active(ISS,SUB,A,False)
   self.assertIsNone(self.store.lookup_active_tenant(ISS,SUB))
