@@ -19,7 +19,7 @@ This repository branch contains the design and agent instructions. It does not i
 
 ## Current state
 
-- Repository blueprint: created on `business-os/blueprint`; latest verified CI head `908b12db0ac9623299f63dca62ee26c35f70d278`; 198 Python tests and the full safety workflow passed in [run 46289019743](https://github.com/reearmed/agency-agents/actions/runs/46289019743).
+- Repository blueprint: created on `business-os/blueprint`; latest verified CI head `9d18e13cfdafbdca8942a85baba94c4e60cabb00`; 198 Python tests and the full safety workflow passed on this exact head in [run 46289125483](https://github.com/reearmed/agency-agents/actions/runs/46289125483). Branch comparison: 464 commits ahead and 6 behind main; no PR exists..
 - Hosted CI: 188 Python tests plus schema/config/bootstrap/E2E checks passed on that exact commit in [run 46287582674](https://github.com/reearmed/agency-agents/actions/runs/46287582674).
 - Runtime: OpenClaw proposed; not installed or provisioned.
 - Database/queue: not provisioned.
