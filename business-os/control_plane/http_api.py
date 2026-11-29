@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import re
+from threading import BoundedSemaphore
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlsplit
@@ -26,6 +28,62 @@ else:
 
 
 MAX_REQUEST_BYTES = 64 * 1024
+
+
+class BoundedThreadingHTTPServer(ThreadingHTTPServer):
+    """Threaded loopback server with bounded workers and socket read timeouts."""
+
+    daemon_threads = True
+    request_queue_size = 32
+
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        RequestHandlerClass: type[BaseHTTPRequestHandler],
+        *,
+        max_workers: int = 16,
+        request_timeout: float = 5.0,
+    ):
+        if isinstance(max_workers, bool) or not isinstance(max_workers, int) or not 1 <= max_workers <= 128:
+            raise ValueError("max_workers must be between 1 and 128")
+        if (
+            isinstance(request_timeout, bool)
+            or not isinstance(request_timeout, (int, float))
+            or not math.isfinite(request_timeout)
+            or not 0.1 <= request_timeout <= 30
+        ):
+            raise ValueError("request_timeout must be between 0.1 and 30 seconds")
+        self._worker_slots = BoundedSemaphore(max_workers)
+        self._request_timeout = float(request_timeout)
+        super().__init__(server_address, RequestHandlerClass)
+
+    def get_request(self):
+        request, client_address = super().get_request()
+        request.settimeout(self._request_timeout)
+        return request, client_address
+
+    def process_request(self, request, client_address):
+        if not self._worker_slots.acquire(blocking=False):
+            try:
+                request.sendall(
+                    b"HTTP/1.1 503 Service Unavailable\\r\\n"
+                    b"Connection: close\\r\\nContent-Length: 0\\r\\n\\r\\n"
+                )
+            except OSError:
+                pass
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._worker_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._worker_slots.release()
 
 
 class ContractError(RuntimeError):
@@ -205,8 +263,7 @@ def serve(
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
         raise ValueError("port must be between 1 and 65535")
     contract = load_openapi_contract(contract_path)
-    server = ThreadingHTTPServer((host, port), make_handler(contract=contract, identity=identity))
-    server.daemon_threads = True
+    server = BoundedThreadingHTTPServer((host, port), make_handler(contract=contract, identity=identity))
     try:
         server.serve_forever(poll_interval=0.5)
     finally:
