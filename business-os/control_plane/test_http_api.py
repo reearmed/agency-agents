@@ -69,13 +69,27 @@ class HttpApiTransportTests(unittest.TestCase):
         self.assertEqual(self.request("/healthz"), (200, {"status": "ok"}))
 
     def test_protected_route_rejects_missing_token(self):
-        status, body = self.request("/tasks")
+        status, body = self.request(
+            "/tasks", method="POST",
+            headers={"Content-Type": "application/json"},
+            body=b"{}",
+        )
         self.assertEqual(status, 401)
         self.assertEqual(body["error"], "unauthorized")
 
     def test_protected_route_rejects_invalid_token(self):
-        status, _ = self.request("/tasks", headers={"Authorization": "Bearer invalid"})
-        self.assertEqual(status, 403)
+        status, body = self.request(
+            "/tasks", method="POST",
+            headers={"Authorization": "Bearer invalid", "Content-Type": "application/json"},
+            body=b"{}",
+        )
+        self.assertEqual(status, 401)
+        self.assertEqual(body["error"], "unauthorized")
+
+    def test_known_route_rejects_unsupported_method(self):
+        status, body = self.request("/tasks")
+        self.assertEqual(status, 405)
+        self.assertEqual(body["error"], "method_not_allowed")
 
     def test_valid_identity_does_not_enable_unimplemented_operation(self):
         status, body = self.request(
