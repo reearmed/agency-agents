@@ -38,7 +38,7 @@ def _canonical_tenant_id(value: object) -> str:
     except (ValueError, AttributeError, TypeError) as exc:
         raise TenantBoundaryError("tenant membership did not return a UUID") from exc
     canonical = str(parsed)
-    if value.lower() != canonical:
+    if value != canonical:
         raise TenantBoundaryError("tenant identifier must use canonical UUID form")
     return canonical
 
