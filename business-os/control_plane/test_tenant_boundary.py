@@ -7,6 +7,7 @@ from tenant_boundary import (
     TenantBoundaryError,
     TenantContext,
     require_tenant_access,
+    require_tenant_write,
     resolve_tenant_context,
 )
 
@@ -40,10 +41,11 @@ class TenantBoundaryTests(unittest.TestCase):
         calls = []
         context = resolve_tenant_context(
             self.principal,
-            lambda issuer, subject: calls.append((issuer, subject)) or TENANT_A,
+            lambda issuer, subject: calls.append((issuer, subject)) or {"tenant_id": TENANT_A, "role": "operator"},
         )
         self.assertEqual(context.tenant_id, TENANT_A)
         self.assertEqual(context.actor_id, "operator-1")
+        self.assertEqual(context.membership_role, "operator")
         self.assertEqual(
             calls, [("https://identity.example.test/", "operator-1")]
         )
@@ -60,7 +62,7 @@ class TenantBoundaryTests(unittest.TestCase):
 
     def test_rejects_unverified_principal_and_missing_resolver(self):
         for principal, resolver in (
-            (object(), lambda *_: TENANT_A),
+            (object(), lambda *_: {"tenant_id": TENANT_A, "role": "operator"}),
             (self.principal, None),
         ):
             with self.subTest(principal=principal, resolver=resolver):
@@ -70,10 +72,10 @@ class TenantBoundaryTests(unittest.TestCase):
     def test_rejects_malformed_non_uuid_and_noncanonical_tenant_ids(self):
         for tenant in ("", "tenant-a", str(uuid.uuid4()).upper(), None, 42):
             with self.subTest(tenant=tenant), self.assertRaises(TenantBoundaryError):
-                resolve_tenant_context(self.principal, lambda *_: tenant)
+                resolve_tenant_context(self.principal, lambda *_: {"tenant_id": tenant, "role": "operator"})
 
     def _resolved_context(self, tenant_id=TENANT_A):
-        return resolve_tenant_context(self.principal, lambda *_: tenant_id)
+        return resolve_tenant_context(self.principal, lambda *_: {"tenant_id": tenant_id, "role": "operator"})
 
     def test_allows_exact_same_tenant_resource(self):
         require_tenant_access(self._resolved_context(), TENANT_A)
@@ -83,7 +85,7 @@ class TenantBoundaryTests(unittest.TestCase):
             require_tenant_access(self._resolved_context(), TENANT_B)
 
     def test_rejects_directly_constructed_tenant_context(self):
-        forged = TenantContext(TENANT_A, self.principal.issuer, self.principal.subject)
+        forged = TenantContext(TENANT_A, self.principal.issuer, self.principal.subject, "operator")
         with self.assertRaises(TenantBoundaryError):
             require_tenant_access(forged, TENANT_A)
 
@@ -93,9 +95,20 @@ class TenantBoundaryTests(unittest.TestCase):
             replace(context, tenant_id=str(uuid.uuid4()).upper()),
             replace(context, issuer=" "),
             replace(context, actor_id=""),
+            replace(context, membership_role="owner"),
         ):
             with self.subTest(context=tampered), self.assertRaises(TenantBoundaryError):
                 require_tenant_access(tampered, TENANT_A)
+
+    def test_viewer_is_read_only_and_operator_can_write(self):
+        viewer = resolve_tenant_context(self.principal, lambda *_: {"tenant_id": TENANT_A, "role": "viewer"})
+        with self.assertRaises(TenantBoundaryError):
+            require_tenant_write(viewer)
+        require_tenant_write(self._resolved_context())
+
+    def test_rejects_unknown_membership_role(self):
+        with self.assertRaises(TenantBoundaryError):
+            resolve_tenant_context(self.principal, lambda *_: {"tenant_id": TENANT_A, "role": "superuser"})
 
     def test_rejects_untrusted_or_malformed_context(self):
         with self.assertRaises(TenantBoundaryError):
