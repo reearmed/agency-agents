@@ -130,3 +130,12 @@ expected suite count is now **188 Python tests**, pending a new hosted Actions
 run. Do not count these tests as passing until the workflow completes successfully.
 PyYAML is pinned alongside the JWT verifier dependency because the transport
 loads the trusted YAML OpenAPI contract.
+
+
+## Tenant isolation follow-up (29 November 2026)
+
+Added control_plane/tenant_boundary.py and eight synthetic tests. The helper requires a cryptographically verified VerifiedPrincipal, resolves exactly one active tenant through a trusted issuer+subject membership lookup, validates canonical UUID tenant IDs, and rejects cross-tenant resource access. Resolver failure, missing membership, malformed identity and untrusted context fail closed. The module is included in package-import regression tests.
+
+Added TENANT_ISOLATION.md with the request trust sequence, explicit implementation limits, database requirements and cross-tenant acceptance tests.
+
+This does not yet provide persistent membership management, tenant_id columns, composite tenant foreign keys, tenant-scoped SQLite/PostgreSQL repository methods, RLS policies, or HTTP handler integration. All business API handlers must remain unimplemented (501) until those layers and cross-tenant integration tests exist. The expected Python test count is 196 (188 prior baseline + 8 new tests); the follow-up hosted run is pending.
