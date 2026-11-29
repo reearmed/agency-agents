@@ -230,3 +230,15 @@ Two additional defensive fixes were committed:
 2. TenantContext is now resolver-sealed; callers cannot manufacture a trusted context by directly constructing the dataclass. Tenant ID canonical form and actor/issuer fields are checked again at the resource boundary.
 
 Verified pre-documentation checkpoint: `727a663d6be2c9a6379918f511b2cea1e924dcf0`; run [46294503470](https://github.com/reearmed/agency-agents/actions/runs/46294503470) passed with 201 Python tests and synthetic durable execution E2E. The current documentation update is batched in one commit to avoid repeated cancelled CI runs. Confirm the latest exact-head run after this commit before treating it as the final verified checkpoint.
+
+
+## Verified checkpoint — 29 November 2026 (tenant roles and exact-head CI)
+
+- Current branch: `business-os/blueprint`; verified HEAD: `ae0376676e96eeab20888bb7da88a4dcfde30856`.
+- Exact-head GitHub Actions run: [46301055574](https://github.com/reearmed/agency-agents/actions/runs/46301055574), completed successfully on the exact HEAD SHA. Job log confirms **220 Python tests passed in 9.691 seconds**, plus the workflow's schema/configuration/bootstrap checks and synthetic durable control-plane E2E.
+- Fixed package-relative import compatibility in `tenant_membership_store.py`; expanded the package-import subprocess test to import both tenant store modules.
+- Tenant membership resolution now consumes the registry's full `{tenant_id, role}` record. `TenantContext` binds tenant, issuer, actor and role with a process-local HMAC seal; tampering with any bound field is rejected.
+- The tenant SQLite record prototype now permits writes only for `owner`, `admin` and `operator`; `viewer` is read-only. Tests cover viewer denial, invalid roles and context tampering.
+- This is still an isolated prototype: the membership registry has no authenticated provisioning API; the tenant repository is not integrated into the active control-plane store or HTTP handlers; business HTTP routes remain 501; there is no PostgreSQL/RLS integration or hosted multi-tenant database.
+- No PR, merge, rebase, production deployment, infrastructure provisioning, paid service, external integration, NOREVYO production access or local Mac installation occurred.
+- Next safe engineering steps: tenant-scope task/approval/budget/audit persistence; design and test migration strategy for a separate non-production PostgreSQL database; integrate verified membership resolution into authenticated HTTP middleware; add cross-tenant API integration tests; only then consider enabling any business route. Keep all production actions disabled.
