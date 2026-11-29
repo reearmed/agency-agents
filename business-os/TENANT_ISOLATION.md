@@ -1,0 +1,70 @@
+# Tenant isolation and resource access boundary
+
+Status: **tenant-resolution reference module implemented; persistence and HTTP enforcement are not wired**.
+
+## Security objective
+
+Every authenticated request that can access tenant-owned data must resolve to exactly one active tenant through trusted server-side membership state. A tenant ID supplied by a browser, agent, request body, query parameter, URL path or arbitrary header is never an authority source.
+
+## Required request sequence
+
+1. Validate the bearer token cryptographically (issuer, audience, allowed algorithm, signature, iat, nbf, exp, jti, key rotation and revocation/session policy).
+2. Construct the minimal VerifiedPrincipal from verified claims.
+3. Resolve active membership using the exact verified (issuer, subject) pair through a trusted membership store.
+4. Require exactly one active tenant. If membership is missing, disabled, ambiguous, malformed or unavailable, deny the request.
+5. Create an immutable TenantContext for that request. Never reuse it across requests or background jobs.
+6. Apply tenant predicates to every read, insert, update, delete, join, aggregate, export, artifact lookup, approval, budget event and audit query.
+7. Verify resource ownership before returning data or performing a state transition.
+8. Include tenant and actor identity in audit events without recording bearer tokens or unnecessary personal data.
+
+## Implemented reference boundary
+
+control_plane/tenant_boundary.py provides:
+
+- resolve_tenant_context(principal, membership_lookup): accepts only a VerifiedPrincipal, calls a trusted resolver with issuer and subject, and fails closed on lookup errors or missing membership.
+- UUID validation and canonicalization for tenant IDs.
+- An immutable TenantContext binding tenant ID, issuer and actor subject.
+- require_tenant_access(context, resource_tenant_id): rejects malformed contexts and cross-tenant resource access using constant-time comparison.
+
+Eight synthetic tests cover successful lookup, missing membership, resolver outage, unverified principals, malformed/noncanonical IDs, same-tenant access and cross-tenant denial. Package import regression coverage includes the module.
+
+## Explicit limitations
+
+This is a pure reference helper, not a complete tenant security system:
+
+- No persistent membership table or membership administration workflow exists.
+- No invitation, tenant switching, membership revocation or role-per-tenant model exists.
+- The HTTP transport does not call the resolver and all business handlers remain 501.
+- SQLite task/approval/outbox tables do not have tenant ownership columns.
+- No repository query layer injects tenant predicates or prevents unscoped SQL.
+- The reference PostgreSQL schema has not yet been revised or executed with tenant ownership constraints.
+- No PostgreSQL RLS policies, role/grant review or cross-tenant integration tests exist.
+- No background job context propagation or tenant-bound idempotency namespace exists.
+
+## Database requirements before any data handler is enabled
+
+- Add tenants and tenant_memberships with unique issuer/subject membership and explicit active/disabled state.
+- Add non-null tenant_id to every tenant-owned record.
+- Use composite foreign keys such as (tenant_id, project_id) and (tenant_id, task_id) so cross-tenant references are structurally impossible.
+- Scope idempotency keys, approval IDs, artifacts, budget reservations, outbox intents and audit references to tenant.
+- Use transaction-local tenant context and database-enforced policies where supported; do not assume a privileged service role is constrained by RLS.
+- Keep the database schema private and backend-only. The API must enforce tenant predicates even when using a service role.
+- Deny queries without a tenant context. Test both direct row access and indirect leakage through counts, errors, joins, search and timing-sensitive existence checks.
+- Keep platform-wide operations on a separately reviewed, separately authenticated administrative path.
+
+## Required security tests
+
+- Tenant A cannot read, mutate, approve, cancel, export or infer Tenant B resources.
+- Tenant A cannot attach a task to Tenant B's project or artifact.
+- Reusing an idempotency key across tenants does not collide or disclose the other tenant's result.
+- An inactive or revoked membership is denied immediately according to the documented revocation SLA.
+- Missing, ambiguous or unavailable membership state fails closed.
+- Tenant identity from request payload/path/header is ignored.
+- Background jobs retain the original tenant context and cannot change it from task input.
+- Audit and billing aggregates are tenant-scoped; platform-wide aggregates require an explicit administrative principal.
+- A privileged database credential cannot accidentally bypass application tenant predicates.
+- Tenant switching requires an explicit authenticated membership selection and a fresh server-side authorization decision.
+
+## Activation gate
+
+Do not implement or enable task read/write HTTP handlers until membership persistence, tenant-scoped repository methods, database constraints, API context propagation and cross-tenant integration tests are complete and reviewed. The current helper is a foundation only.
