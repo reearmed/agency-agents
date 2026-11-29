@@ -14,6 +14,7 @@ class PackageImportTests(unittest.TestCase):
         modules = (
             "control_plane.guardrails",
             "control_plane.identity_boundary",
+            "control_plane.tenant_boundary",
             "control_plane.auth0_jwt_verifier",
             "control_plane.approval_grants",
             "control_plane.execution_gateway",
