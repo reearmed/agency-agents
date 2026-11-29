@@ -10,8 +10,12 @@ class TenantSQLiteRepositoryTests(unittest.TestCase):
   self.tmp=tempfile.TemporaryDirectory(); self.path=Path(self.tmp.name)/"tenant.sqlite3"; self.repo=TenantSQLiteRepository(self.path)
   claims={"iss":"https://identity.example.test/","sub":"tenant-user","aud":["business-os-api"],"jti":"repo-test","iat":NOW-60,"nbf":NOW-60,"exp":NOW+600,"scope":"business-os:read business-os:artifact:write","roles":["business-os:operator"]}
   p=IdentityBoundary(token_verifier=lambda _:claims,expected_issuer=claims["iss"],expected_audience="business-os-api",clock=lambda:NOW).authenticate("Bearer signed-token")
-  self.a=resolve_tenant_context(p,lambda *_:A); self.b=resolve_tenant_context(p,lambda *_:B); self.p=p
+  self.a=resolve_tenant_context(p,lambda *_:{"tenant_id":A,"role":"operator"}); self.b=resolve_tenant_context(p,lambda *_:{"tenant_id":B,"role":"operator"}); self.viewer=resolve_tenant_context(p,lambda *_:{"tenant_id":A,"role":"viewer"}); self.p=p
  def tearDown(self): self.tmp.cleanup()
+ def test_viewer_cannot_create_records(self):
+  from tenant_boundary import TenantBoundaryError
+  with self.assertRaises(TenantBoundaryError): self.repo.create_record(self.viewer,"blocked",{"v":1})
+  self.assertIsNone(self.repo.get_record(self.a,"blocked"))
  def test_private_file_permissions(self): self.assertEqual(stat.S_IMODE(self.path.stat().st_mode),0o600)
  def test_owner_only_reads_and_lists(self):
   self.repo.create_record(self.a,"r1",{"secret":"A"}); self.assertEqual(self.repo.get_record(self.a,"r1")["payload"],{"secret":"A"})
@@ -30,7 +34,7 @@ class TenantSQLiteRepositoryTests(unittest.TestCase):
   with self.assertRaises(TenantRepositoryConflict): self.repo.create_record(self.a,"r",{"v":2})
  def test_forged_context_rejected(self):
   from tenant_boundary import TenantContext, TenantBoundaryError
-  with self.assertRaises(TenantBoundaryError): self.repo.list_records(TenantContext(A,self.p.issuer,self.p.subject))
+  with self.assertRaises(TenantBoundaryError): self.repo.list_records(TenantContext(A,self.p.issuer,self.p.subject,"operator"))
  def test_list_limit_is_bounded(self):
   for v in (0,101,True,"10"):
    with self.subTest(limit=v),self.assertRaises(ValueError): self.repo.list_records(self.a,limit=v)
