@@ -123,9 +123,10 @@ storage, approval workflow HTTP handler, budget handler, kill-switch handler,
 TLS, rate limiting, reverse proxy, or deployed server. This is transport
 scaffolding, not a usable production API.
 
-Ten synthetic loopback tests cover health, missing/invalid credentials,
+Twelve synthetic loopback tests cover health, missing/invalid credentials,
 insufficient scopes, protected-but-unimplemented routes, request-size
-enforcement, unknown routes, unsupported methods, and query rejection. The
+enforcement, unknown routes, unsupported methods, query rejection, bounded
+worker configuration and overload rejection. The
 expected suite count is now **188 Python tests**, pending a new hosted Actions
 run. Do not count these tests as passing until the workflow completes successfully.
 PyYAML is pinned alongside the JWT verifier dependency because the transport
@@ -148,3 +149,10 @@ Hosted run [46288640918](https://github.com/reearmed/agency-agents/actions/runs/
 The follow-up fix made tenant UUID validation enforce lowercase canonical representation after the first run found uppercase UUIDs were accepted. The initial failing run is [46288609598](https://github.com/reearmed/agency-agents/actions/runs/46288609598); the corrected complete run is [46288640918](https://github.com/reearmed/agency-agents/actions/runs/46288640918).
 
 A PostgreSQL tenant-isolation DDL draft was added at database/tenant-isolation-reference.sql. It is not part of CI validation and has not been parsed or executed by PostgreSQL. Do not count it as validated database security.
+
+
+## Bounded HTTP transport verification (29 November 2026)
+
+The HTTP transport now uses a bounded threaded server (default maximum 16 workers, bounded accept backlog, five-second socket timeout). When all worker slots are occupied, new connections receive HTTP 503 and are closed rather than spawning unbounded threads. Worker count and timeout inputs are validated. Two tests cover invalid limits and a real loopback overload scenario.
+
+Hosted run [46289019743](https://github.com/reearmed/agency-agents/actions/runs/46289019743) passed **198 Python tests** on commit 908b12db0ac9623299f63dca62ee26c35f70d278. The synthetic durable E2E and all contract/config/bootstrap checks also passed. This is still a loopback transport shell: only GET /healthz is implemented; all business operations return 501.
