@@ -75,3 +75,8 @@ Do not implement or enable task read/write HTTP handlers until membership persis
 A companion draft exists at database/tenant-isolation-reference.sql. It sketches tenant and membership registries, tenant_id columns for operational tables, composite tenant/resource foreign keys, tenant-scoped idempotency uniqueness, and transaction-local app.tenant_id RLS policies.
 
 **This SQL is a design draft only.** It has not been parsed by PostgreSQL, executed, reviewed against a concrete Supabase role configuration, or tested. It assumes a new empty Business OS database. It is not a migration for an existing database. In particular, the application must not use a BYPASSRLS credential for tenant data access; Supabase service_role can bypass RLS. A restricted application role and separately controlled membership lookup are required before use.
+
+
+## HTTP transport resource bound
+
+The HTTP transport shell now uses BoundedThreadingHTTPServer with a default 16-worker semaphore, a bounded request backlog, and a five-second accepted-socket timeout. Excess connections receive 503 instead of creating unbounded worker threads. The 198-test hosted CI run includes two loopback tests for configuration validation and overload behavior. This does not replace network-level rate limiting, a reverse proxy, TLS, or production-grade denial-of-service controls.
