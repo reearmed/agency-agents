@@ -156,3 +156,8 @@ A PostgreSQL tenant-isolation DDL draft was added at database/tenant-isolation-r
 The HTTP transport now uses a bounded threaded server (default maximum 16 workers, bounded accept backlog, five-second socket timeout). When all worker slots are occupied, new connections receive HTTP 503 and are closed rather than spawning unbounded threads. Worker count and timeout inputs are validated. Two tests cover invalid limits and a real loopback overload scenario.
 
 Hosted run [46289019743](https://github.com/reearmed/agency-agents/actions/runs/46289019743) passed **198 Python tests** on commit 908b12db0ac9623299f63dca62ee26c35f70d278. The synthetic durable E2E and all contract/config/bootstrap checks also passed. This is still a loopback transport shell: only GET /healthz is implemented; all business operations return 501.
+
+
+## Latest exact-head verification
+
+The latest branch head at commit 9d18e13cfdafbdca8942a85baba94c4e60cabb00 was verified by hosted Actions run [46289125483](https://github.com/reearmed/agency-agents/actions/runs/46289125483). The run completed successfully with 198 Python tests, six JSON Schema fixtures, configuration/security policy checks, bootstrap safety harness and synthetic durable E2E all passing.
