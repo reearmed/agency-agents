@@ -23,10 +23,10 @@ control_plane/tenant_boundary.py provides:
 
 - resolve_tenant_context(principal, membership_lookup): accepts only a VerifiedPrincipal, calls a trusted resolver with issuer and subject, and fails closed on lookup errors or missing membership.
 - UUID validation and canonicalization for tenant IDs.
-- An immutable TenantContext binding tenant ID, issuer and actor subject.
+- An immutable TenantContext binding tenant ID, issuer, actor subject and membership role. A process-local HMAC seal detects context field tampering; contexts are not portable across process restarts.
 - require_tenant_access(context, resource_tenant_id): rejects malformed contexts and cross-tenant resource access using constant-time comparison.
 
-Eight synthetic tests cover successful lookup, missing membership, resolver outage, unverified principals, malformed/noncanonical IDs, same-tenant access and cross-tenant denial. Package import regression coverage includes the module.
+Synthetic tests cover successful lookup, missing membership, resolver outage, unverified principals, malformed/noncanonical IDs, same-tenant access, cross-tenant denial, context tampering and role enforcement. Package import regression coverage includes the module.
 
 ## Explicit limitations
 
@@ -97,4 +97,4 @@ A separate `SQLiteTenantMembershipStore` now provides a private, single-host mem
 
 Synthetic tests cover single membership resolution, missing and disabled memberships, ambiguous multi-tenant identities, deactivation, duplicate membership and invalid role/identity/tenant values.
 
-This registry is a local reference only. It is not connected to an authenticated provisioning API, does not itself authenticate callers, and does not yet enforce the stored tenant role in `TenantContext` or API routes. Multi-tenant selection remains intentionally blocked. Do not use it for NOREVYO production identity or customer data.
+This registry is a local reference only. It is not connected to an authenticated provisioning API, does not itself authenticate callers, and does not authenticate provisioning callers or connect to API routes. The tenant resolver now carries the stored role in an HMAC-sealed `TenantContext`; the isolated SQLite record prototype denies writes to `viewer` and allows writes only to `owner`, `admin` and `operator`. Multi-tenant selection remains intentionally blocked. Do not use it for NOREVYO production identity or customer data.
