@@ -193,3 +193,12 @@ This handoff preserves project context; it does not run agents in the background
 - Updated activation and backlog status. Hosted verification of these eight new tests is pending; last completed green baseline remains 188 tests in [run 46287727433](https://github.com/reearmed/agency-agents/actions/runs/46287727433).
 - No database schema migration was executed. No database, tenant, identity provider, runtime, host, production service or external integration was provisioned.
 - Do not enable HTTP business handlers: tenant membership persistence, tenant ownership columns/composite constraints, tenant-scoped query layer, context propagation and cross-tenant integration tests remain incomplete.
+
+
+## Latest tenant boundary verification — 29 November 2026
+
+- Verified feature branch commit: 6124ddc3be1cf98867193a1c76a7a78cd7615c59.
+- Hosted CI: [run 46288640918](https://github.com/reearmed/agency-agents/actions/runs/46288640918) completed successfully: 196 Python tests, six JSON Schema fixtures, configuration/security policy checks, bootstrap safety harness and synthetic durable E2E passed.
+- Tenant reference module: issuer+subject membership lookup, immutable context, canonical lowercase UUID validation and cross-tenant denial.
+- PostgreSQL tenant DDL draft: database/tenant-isolation-reference.sql. Not parsed, executed, reviewed against a real Supabase role configuration, or CI-tested. Design only.
+- The active reference schema and SQLite store remain non-tenant-scoped. No API business handlers are enabled. Tenant membership persistence, scoped repository layer, real DB role setup, RLS integration and cross-tenant end-to-end tests remain blockers.
