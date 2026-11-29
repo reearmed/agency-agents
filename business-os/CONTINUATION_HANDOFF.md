@@ -182,3 +182,14 @@ This handoff preserves project context; it does not run agents in the background
 - Latest branch comparison: 433 commits ahead and 6 behind `main`; diverged. No PR created. No merge, rebase, force-push, main change, deployment, infrastructure provisioning or production integration performed.
 - CI success is not operational readiness. OpenClaw is not installed, no Business OS host/database/queue/Auth0 tenant is provisioned, HTTP business handlers remain unimplemented (501), tenant isolation is not wired into the API, and adapters remain mock-only.
 
+
+
+## Tenant isolation implementation checkpoint — 29 November 2026
+
+- Added business-os/control_plane/tenant_boundary.py: verified-principal-only membership lookup, immutable tenant context, canonical UUID validation, fail-closed resolver behavior and cross-tenant resource denial.
+- Added business-os/control_plane/test_tenant_boundary.py: eight tests for successful membership lookup, missing membership, lookup outage, unverified principal, malformed/noncanonical tenant ID, same-tenant access, cross-tenant denial and invalid context.
+- Added tenant-boundary package import coverage in test_package_imports.py.
+- Added business-os/TENANT_ISOLATION.md with database, API and cross-tenant security requirements.
+- Updated activation and backlog status. Hosted verification of these eight new tests is pending; last completed green baseline remains 188 tests in [run 46287727433](https://github.com/reearmed/agency-agents/actions/runs/46287727433).
+- No database schema migration was executed. No database, tenant, identity provider, runtime, host, production service or external integration was provisioned.
+- Do not enable HTTP business handlers: tenant membership persistence, tenant ownership columns/composite constraints, tenant-scoped query layer, context propagation and cross-tenant integration tests remain incomplete.
