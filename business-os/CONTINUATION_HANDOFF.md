@@ -170,3 +170,15 @@ Continue the existing guarded Business OS implementation in https://github.com/r
 ## Final truth statement
 
 This handoff preserves project context; it does not run agents in the background or guarantee connector access in a new chat. Verify actual repository, connector, runtime and integration access before acting.
+
+
+## Verified checkpoint — 29 November 2026
+
+- Feature branch head: `18a9f1f866fc02774ea3cfda9f540b07f17a901f`.
+- Hosted workflow run: [46287582674](https://github.com/reearmed/agency-agents/actions/runs/46287582674), event `push`, branch `business-os/blueprint`, exact matching head SHA, completed successfully.
+- Evidence: 188 Python unit tests passed; six JSON Schema fixtures passed; JSON/YAML/JSON5 configuration and OpenClaw least-privilege assertions passed; bootstrap safety harness passed; synthetic durable execution/restart/reconciliation/backup/restore/kill-switch E2E passed.
+- The preceding run [46287468927](https://github.com/reearmed/agency-agents/actions/runs/46287468927) exposed two HTTP test failures. Root cause: the tests sent GET to a POST-only `/tasks` operation and expected invalid credentials to be a 403. Corrected tests now send POST with JSON and expect 401 for missing/invalid credentials; the transport returns 405 for a known path with an unsupported method. A dedicated test covers 405.
+- Added `business-os/CI_TRIGGER_AND_VALIDATION.md` to explain the manual-dispatch UI limitation and safe push-trigger workflow.
+- Latest branch comparison: 433 commits ahead and 6 behind `main`; diverged. No PR created. No merge, rebase, force-push, main change, deployment, infrastructure provisioning or production integration performed.
+- CI success is not operational readiness. OpenClaw is not installed, no Business OS host/database/queue/Auth0 tenant is provisioned, HTTP business handlers remain unimplemented (501), tenant isolation is not wired into the API, and adapters remain mock-only.
+
