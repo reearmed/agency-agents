@@ -202,3 +202,11 @@ This handoff preserves project context; it does not run agents in the background
 - Tenant reference module: issuer+subject membership lookup, immutable context, canonical lowercase UUID validation and cross-tenant denial.
 - PostgreSQL tenant DDL draft: database/tenant-isolation-reference.sql. Not parsed, executed, reviewed against a real Supabase role configuration, or CI-tested. Design only.
 - The active reference schema and SQLite store remain non-tenant-scoped. No API business handlers are enabled. Tenant membership persistence, scoped repository layer, real DB role setup, RLS integration and cross-tenant end-to-end tests remain blockers.
+
+
+## Bounded HTTP transport checkpoint — 29 November 2026
+
+- Replaced unbounded request-thread creation with BoundedThreadingHTTPServer: default 16 concurrent workers, bounded request backlog, five-second socket timeout, and 503 rejection when capacity is full.
+- Added two loopback tests for invalid worker/timeout limits and overload rejection.
+- Hosted run [46289019743](https://github.com/reearmed/agency-agents/actions/runs/46289019743) passed 198 Python tests, all six schema fixtures, config/policy validation, bootstrap safety harness and synthetic durable E2E on commit 908b12db0ac9623299f63dca62ee26c35f70d278.
+- Only GET /healthz is implemented; every business route still returns 501. Tenant database/query integration, TLS, rate limiting, deployment and real adapters remain absent.
