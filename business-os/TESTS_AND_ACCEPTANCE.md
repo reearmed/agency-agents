@@ -123,10 +123,10 @@ storage, approval workflow HTTP handler, budget handler, kill-switch handler,
 TLS, rate limiting, reverse proxy, or deployed server. This is transport
 scaffolding, not a usable production API.
 
-Nine synthetic loopback tests were added for health, missing/invalid
-credentials, insufficient scopes, protected-but-unimplemented routes,
-request-size enforcement, unknown routes, and query rejection. The expected
-suite count is now **187 Python tests**, pending a new hosted Actions run. Do
-not count these tests as passing until the workflow completes successfully.
+Ten synthetic loopback tests cover health, missing/invalid credentials,
+insufficient scopes, protected-but-unimplemented routes, request-size
+enforcement, unknown routes, unsupported methods, and query rejection. The
+expected suite count is now **188 Python tests**, pending a new hosted Actions
+run. Do not count these tests as passing until the workflow completes successfully.
 PyYAML is pinned alongside the JWT verifier dependency because the transport
 loads the trusted YAML OpenAPI contract.
