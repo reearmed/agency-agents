@@ -80,3 +80,12 @@ A companion draft exists at database/tenant-isolation-reference.sql. It sketches
 ## HTTP transport resource bound
 
 The HTTP transport shell now uses BoundedThreadingHTTPServer with a default 16-worker semaphore, a bounded request backlog, and a five-second accepted-socket timeout. Excess connections receive 503 instead of creating unbounded worker threads. The 198-test hosted CI run includes two loopback tests for configuration validation and overload behavior. This does not replace network-level rate limiting, a reverse proxy, TLS, or production-grade denial-of-service controls.
+
+
+## Tenant-scoped SQLite repository prototype
+
+An additive `tenant_sqlite_repository.py` reference module provides a small tenant-owned record store without changing the existing control-plane SQLite schema. Every read and write requires a resolver-sealed `TenantContext`; SQL predicates and primary keys include `tenant_id`. Record identifiers and idempotency keys are unique within a tenant. Exact idempotent replay is accepted; reuse with changed intent is rejected. The store applies private filesystem checks and bounded list results.
+
+Synthetic tests cover cross-tenant read/list isolation, identical record IDs across tenants, tenant-scoped idempotency, changed-intent replay rejection, duplicate records, forged contexts, bounded listing and symlink paths.
+
+This is not a migration, is not connected to the HTTP API, and does not replace `SQLiteControlPlane`. It has no production membership database, tenant role authorization, PostgreSQL/RLS implementation, hosted multi-process coordination or external security review. Do not point it at NOREVYO production data.
