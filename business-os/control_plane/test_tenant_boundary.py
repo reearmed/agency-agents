@@ -90,7 +90,7 @@ class TenantBoundaryTests(unittest.TestCase):
     def test_rejects_tampered_tenant_context_fields(self):
         context = self._resolved_context()
         for tampered in (
-            replace(context, tenant_id=TENANT_A.upper()),
+            replace(context, tenant_id=str(uuid.uuid4()).upper()),
             replace(context, issuer=" "),
             replace(context, actor_id=""),
         ):
