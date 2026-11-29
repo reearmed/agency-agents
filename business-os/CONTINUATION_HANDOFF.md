@@ -210,3 +210,13 @@ This handoff preserves project context; it does not run agents in the background
 - Added two loopback tests for invalid worker/timeout limits and overload rejection.
 - Hosted run [46289019743](https://github.com/reearmed/agency-agents/actions/runs/46289019743) passed 198 Python tests, all six schema fixtures, config/policy validation, bootstrap safety harness and synthetic durable E2E on commit 908b12db0ac9623299f63dca62ee26c35f70d278.
 - Only GET /healthz is implemented; every business route still returns 501. Tenant database/query integration, TLS, rate limiting, deployment and real adapters remain absent.
+
+
+## Exact latest repository checkpoint — 29 November 2026
+
+- Branch head: 9d18e13cfdafbdca8942a85baba94c4e60cabb00.
+- Exact-head CI: [46289125483](https://github.com/reearmed/agency-agents/actions/runs/46289125483) succeeded on that exact commit.
+- Evidence: 198 Python tests passed; six JSON Schema fixtures; JSON/YAML/JSON5 and least-privilege policy validation; bootstrap syntax and safety harness; synthetic durable execution/restart/reconciliation/backup/restore/kill-switch E2E.
+- Branch comparison: 464 commits ahead and 6 behind main; diverged. No PR exists. No merge or rebase was performed.
+- HTTP transport now has bounded worker concurrency and overload rejection, but only GET /healthz is implemented. Business routes remain 501.
+- Tenant resolver helper and unexecuted PostgreSQL DDL draft exist. The active persistence layer and HTTP API are not tenant-aware.
