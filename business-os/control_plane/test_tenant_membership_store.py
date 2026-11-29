@@ -16,7 +16,7 @@ class MembershipStoreTests(unittest.TestCase):
  def test_missing_membership_returns_none_and_resolver_fails_closed(self):
   principal=VerifiedPrincipal(issuer=ISS,subject=SUB,audience="business-os-api",token_id="membership-test",issued_at=1,expires_at=2,scopes=frozenset(),roles=frozenset())
   self.assertIsNone(self.store.lookup_active_tenant(ISS,SUB))
-  with self.assertRaises(TenantBoundaryError): resolve_tenant_context(principal,self.store.lookup_active_tenant)
+  with self.assertRaises(TenantBoundaryError): resolve_tenant_context(principal,self.store.lookup_active_membership)
  def test_disabled_membership_is_not_resolved(self):
   self.store.add_membership(ISS,SUB,A); self.store.set_membership_active(ISS,SUB,A,False)
   self.assertIsNone(self.store.lookup_active_tenant(ISS,SUB))
