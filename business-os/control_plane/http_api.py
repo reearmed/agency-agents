@@ -161,6 +161,11 @@ def make_handler(
             if not raw_length.isascii() or not raw_length.isdecimal():
                 self._send(400, {"error": "invalid_content_length"})
                 return False
+            # Reject oversized decimal strings before int() conversion. Besides
+            # enforcing the body cap, this avoids pathological header parsing.
+            if len(raw_length) > len(str(max_body_bytes)):
+                self._send(413, {"error": "request_too_large"})
+                return False
             length = int(raw_length)
             if length > max_body_bytes:
                 self._send(413, {"error": "request_too_large"})

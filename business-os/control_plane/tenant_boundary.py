@@ -6,7 +6,7 @@ This module does not query a database or provide production membership storage.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hmac
 import uuid
 from typing import Callable
@@ -15,6 +15,9 @@ if __package__:
     from .identity_boundary import VerifiedPrincipal
 else:
     from identity_boundary import VerifiedPrincipal
+
+
+_CONTEXT_SEAL = object()
 
 
 class TenantBoundaryError(RuntimeError):
@@ -28,6 +31,7 @@ class TenantContext:
     tenant_id: str
     issuer: str
     actor_id: str
+    _seal: object = field(default=None, repr=False, compare=False)
 
 
 def _canonical_tenant_id(value: object) -> str:
@@ -64,17 +68,37 @@ def resolve_tenant_context(
         raise TenantBoundaryError("tenant membership lookup unavailable") from exc
     if tenant_id is None:
         raise TenantBoundaryError("active tenant membership required")
+    if (
+        not isinstance(principal.issuer, str)
+        or not principal.issuer.strip()
+        or len(principal.issuer) > 2048
+        or not isinstance(principal.subject, str)
+        or not principal.subject.strip()
+        or len(principal.subject) > 256
+    ):
+        raise TenantBoundaryError("verified principal identity is malformed")
     return TenantContext(
         tenant_id=_canonical_tenant_id(tenant_id),
         issuer=principal.issuer,
         actor_id=principal.subject,
+        _seal=_CONTEXT_SEAL,
     )
 
 
 def require_tenant_access(context: TenantContext, resource_tenant_id: str) -> None:
     """Reject cross-tenant resource access; caller must apply this to every row."""
-    if not isinstance(context, TenantContext):
-        raise TenantBoundaryError("resolved tenant context required")
+    if not isinstance(context, TenantContext) or context._seal is not _CONTEXT_SEAL:
+        raise TenantBoundaryError("trusted resolved tenant context required")
+    context_tenant_id = _canonical_tenant_id(context.tenant_id)
+    if (
+        not isinstance(context.issuer, str)
+        or not context.issuer.strip()
+        or len(context.issuer) > 2048
+        or not isinstance(context.actor_id, str)
+        or not context.actor_id.strip()
+        or len(context.actor_id) > 256
+    ):
+        raise TenantBoundaryError("tenant context identity is malformed")
     resource_id = _canonical_tenant_id(resource_tenant_id)
-    if not hmac.compare_digest(context.tenant_id, resource_id):
+    if not hmac.compare_digest(context_tenant_id, resource_id):
         raise TenantBoundaryError("resource belongs to a different tenant")

@@ -186,6 +186,18 @@ class HttpApiTransportTests(unittest.TestCase):
         self.assertEqual(status, 413)
         self.assertEqual(body["error"], "request_too_large")
 
+    def test_extremely_long_content_length_is_rejected_without_integer_conversion(self):
+        status, body = self.request(
+            "/tasks", method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Content-Length": "9" * 5000,
+            },
+            body=b"",
+        )
+        self.assertEqual(status, 413)
+        self.assertEqual(body["error"], "request_too_large")
+
     def test_unknown_route_is_not_dispatched(self):
         status, body = self.request("/admin")
         self.assertEqual(status, 404)

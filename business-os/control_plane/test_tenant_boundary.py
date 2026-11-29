@@ -1,5 +1,6 @@
 import unittest
 import uuid
+from dataclasses import replace
 
 from identity_boundary import IdentityBoundary
 from tenant_boundary import (
@@ -71,14 +72,30 @@ class TenantBoundaryTests(unittest.TestCase):
             with self.subTest(tenant=tenant), self.assertRaises(TenantBoundaryError):
                 resolve_tenant_context(self.principal, lambda *_: tenant)
 
+    def _resolved_context(self, tenant_id=TENANT_A):
+        return resolve_tenant_context(self.principal, lambda *_: tenant_id)
+
     def test_allows_exact_same_tenant_resource(self):
-        context = TenantContext(TENANT_A, self.principal.issuer, self.principal.subject)
-        require_tenant_access(context, TENANT_A)
+        require_tenant_access(self._resolved_context(), TENANT_A)
 
     def test_rejects_cross_tenant_resource(self):
-        context = TenantContext(TENANT_A, self.principal.issuer, self.principal.subject)
         with self.assertRaises(TenantBoundaryError):
-            require_tenant_access(context, TENANT_B)
+            require_tenant_access(self._resolved_context(), TENANT_B)
+
+    def test_rejects_directly_constructed_tenant_context(self):
+        forged = TenantContext(TENANT_A, self.principal.issuer, self.principal.subject)
+        with self.assertRaises(TenantBoundaryError):
+            require_tenant_access(forged, TENANT_A)
+
+    def test_rejects_tampered_tenant_context_fields(self):
+        context = self._resolved_context()
+        for tampered in (
+            replace(context, tenant_id=TENANT_A.upper()),
+            replace(context, issuer=" "),
+            replace(context, actor_id=""),
+        ):
+            with self.subTest(context=tampered), self.assertRaises(TenantBoundaryError):
+                require_tenant_access(tampered, TENANT_A)
 
     def test_rejects_untrusted_or_malformed_context(self):
         with self.assertRaises(TenantBoundaryError):
