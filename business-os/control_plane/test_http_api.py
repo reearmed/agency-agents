@@ -3,8 +3,6 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler
-import threading
-import time
 import json
 from pathlib import Path
 import threading
