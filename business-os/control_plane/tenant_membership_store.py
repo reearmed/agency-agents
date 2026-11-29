@@ -4,7 +4,10 @@ from datetime import datetime, timezone
 import os, sqlite3, stat, uuid
 from pathlib import Path
 
-from tenant_boundary import TenantBoundaryError
+if __package__:
+    from .tenant_boundary import TenantBoundaryError
+else:
+    from tenant_boundary import TenantBoundaryError
 
 TENANT_ROLES=frozenset({"owner","admin","operator","viewer"})
 
