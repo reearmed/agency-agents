@@ -181,7 +181,8 @@ loads the trusted local OpenAPI contract, matches documented paths and methods,
 authenticates protected operations through the injected `IdentityBoundary`,
 and authorizes against server-owned operation policy. It enforces a 64 KiB
 maximum JSON request body, rejects transfer-encoding requests, disables
-request logging and caching, and returns a minimal public `GET /healthz`
+request logging and caching, caps concurrency at 16 workers, applies a 5-second
+socket timeout, returns 503 when capacity is exhausted, and returns a minimal public `GET /healthz`
 response.
 
 **Only `GET /healthz` is implemented.** Every other documented operation
@@ -190,6 +191,8 @@ approval, budget or kill-switch route is wired to storage. There is no tenant
 data access, TLS, rate limiter, CSRF/session layer, reverse proxy, service
 supervisor or deployment. Bind only to loopback and place behind a separately
 reviewed TLS boundary; do not expose this shell to the internet. The HTTP
-tests use synthetic identities and a loopback ephemeral port only.
+tests use synthetic identities and a loopback ephemeral port only. The bounded
+server is a local transport safeguard, not a substitute for an edge proxy,
+network rate limits, TLS, authentication revocation or production monitoring.
 
 The OpenAPI parser dependency is pinned in `requirements-auth.txt`.
