@@ -6,10 +6,10 @@ from pathlib import Path
 from typing import Any, Mapping
 if __package__:
     from .guardrails import canonical_json
-    from .tenant_boundary import TenantBoundaryError, TenantContext, require_tenant_access
+    from .tenant_boundary import TenantBoundaryError, TenantContext, require_tenant_access, require_tenant_write
 else:
     from guardrails import canonical_json
-    from tenant_boundary import TenantBoundaryError, TenantContext, require_tenant_access
+    from tenant_boundary import TenantBoundaryError, TenantContext, require_tenant_access, require_tenant_write
 
 class TenantRepositoryError(RuntimeError):
     """Base repository error."""
@@ -69,7 +69,7 @@ class TenantSQLiteRepository:
             """)
         finally: c.close()
     def create_record(self, context: TenantContext, record_id: str, payload: Mapping[str,Any], *, idempotency_key: str|None=None) -> bool:
-        tenant=_context(context); record_id=_key(record_id,"record_id")
+        tenant=_context(context); require_tenant_write(context); record_id=_key(record_id,"record_id")
         if not isinstance(payload,Mapping): raise ValueError("payload must be a mapping")
         encoded=canonical_json(payload).decode("utf-8"); digest=hashlib.sha256(encoded.encode()).hexdigest()
         if idempotency_key is not None: idempotency_key=_key(idempotency_key,"idempotency_key")
