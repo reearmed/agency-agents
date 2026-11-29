@@ -19,10 +19,11 @@ This repository branch contains the design and agent instructions. It does not i
 
 ## Current state
 
-- Repository blueprint: created on `business-os/blueprint`.
+- Repository blueprint: created on `business-os/blueprint`; latest known head `18a9f1f866fc02774ea3cfda9f540b07f17a901f`.
+- Hosted CI: 188 Python tests plus schema/config/bootstrap/E2E checks passed on that exact commit in [run 46287582674](https://github.com/reearmed/agency-agents/actions/runs/46287582674).
 - Runtime: OpenClaw proposed; not installed or provisioned.
 - Database/queue: not provisioned.
-- Control plane: specification only; no enforcement service exists.
+- Control plane: local/synthetic reference components exist for guardrails, SQLite persistence, signed approval grants, mock-only durable execution, identity verification, route authorization and a loopback HTTP transport shell. The HTTP business routes return 501; no deployed enforcement service or tenant-scoped API exists.
 - Integrations/credentials: not connected or authorized by this blueprint.
 - Schedules: disabled.
 - External actions: approval-gated or prohibited.
