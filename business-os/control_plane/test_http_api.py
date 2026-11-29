@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+import threading
+import time
 import json
 from pathlib import Path
 import threading
@@ -10,7 +12,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from http_api import load_openapi_contract, make_handler
+from http_api import BoundedThreadingHTTPServer, load_openapi_contract, make_handler
 from identity_boundary import IdentityBoundary
 
 
@@ -46,8 +48,7 @@ class HttpApiTransportTests(unittest.TestCase):
 
     def setUp(self):
         handler = make_handler(contract=self.contract, identity=self.identity)
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-        self.server.daemon_threads = True
+        self.server = BoundedThreadingHTTPServer(("127.0.0.1", 0), handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.server.server_port}"
@@ -64,6 +65,67 @@ class HttpApiTransportTests(unittest.TestCase):
         except HTTPError as exc:
             return exc.code, json.loads(exc.read().decode("utf-8"))
         return response.status, json.loads(response.read().decode("utf-8"))
+
+    def test_bounded_server_rejects_invalid_worker_and_timeout_limits(self):
+        handler = make_handler(contract=self.contract, identity=self.identity)
+        for kwargs in (
+            {"max_workers": 0},
+            {"max_workers": True},
+            {"max_workers": 129},
+            {"request_timeout": 0},
+            {"request_timeout": float("inf")},
+            {"request_timeout": True},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                BoundedThreadingHTTPServer(("127.0.0.1", 0), handler, **kwargs)
+
+    def test_bounded_server_returns_503_when_worker_capacity_is_full(self):
+        entered = threading.Event()
+        release = threading.Event()
+
+        class SlowHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                entered.set()
+                release.wait(timeout=2)
+                body = b"ok"
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, _format, *_args):
+                return
+
+        server = BoundedThreadingHTTPServer(
+            ("127.0.0.1", 0), SlowHandler, max_workers=1, request_timeout=3
+        )
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        first_result = {}
+
+        def first_request():
+            try:
+                first_result["status"] = urlopen(
+                    f"http://127.0.0.1:{server.server_port}/", timeout=4
+                ).status
+            except Exception as exc:
+                first_result["error"] = repr(exc)
+
+        first = threading.Thread(target=first_request, daemon=True)
+        first.start()
+        try:
+            self.assertTrue(entered.wait(timeout=2), "first request did not occupy worker")
+            with self.assertRaises(HTTPError) as caught:
+                urlopen(f"http://127.0.0.1:{server.server_port}/", timeout=2)
+            self.assertEqual(caught.exception.code, 503)
+            self.assertEqual(caught.exception.read(), b"")
+        finally:
+            release.set()
+            first.join(timeout=3)
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+        self.assertEqual(first_result.get("status"), 200, first_result.get("error"))
 
     def test_health_is_public_and_minimal(self):
         self.assertEqual(self.request("/healthz"), (200, {"status": "ok"}))
