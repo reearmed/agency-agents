@@ -139,3 +139,12 @@ Added control_plane/tenant_boundary.py and eight synthetic tests. The helper req
 Added TENANT_ISOLATION.md with the request trust sequence, explicit implementation limits, database requirements and cross-tenant acceptance tests.
 
 This does not yet provide persistent membership management, tenant_id columns, composite tenant foreign keys, tenant-scoped SQLite/PostgreSQL repository methods, RLS policies, or HTTP handler integration. All business API handlers must remain unimplemented (501) until those layers and cross-tenant integration tests exist. The expected Python test count is 196 (188 prior baseline + 8 new tests); the follow-up hosted run is pending.
+
+
+## Tenant boundary hosted verification (29 November 2026)
+
+Hosted run [46288640918](https://github.com/reearmed/agency-agents/actions/runs/46288640918) completed successfully on commit 6124ddc3be1cf98867193a1c76a7a78cd7615c59. It ran **196 Python tests**, all successful, including eight new tenant-boundary tests. Six JSON Schema fixtures, configuration parsing and least-privilege assertions, bootstrap safety harness and synthetic durable execution/restart/reconciliation/backup/restore/kill-switch E2E also passed.
+
+The follow-up fix made tenant UUID validation enforce lowercase canonical representation after the first run found uppercase UUIDs were accepted. The initial failing run is [46288609598](https://github.com/reearmed/agency-agents/actions/runs/46288609598); the corrected complete run is [46288640918](https://github.com/reearmed/agency-agents/actions/runs/46288640918).
+
+A PostgreSQL tenant-isolation DDL draft was added at database/tenant-isolation-reference.sql. It is not part of CI validation and has not been parsed or executed by PostgreSQL. Do not count it as validated database security.
