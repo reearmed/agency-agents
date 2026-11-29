@@ -115,7 +115,7 @@ class TenantBoundaryTests(unittest.TestCase):
             require_tenant_access({"tenant_id": TENANT_A}, TENANT_A)
         with self.assertRaises(TenantBoundaryError):
             require_tenant_access(
-                TenantContext("not-a-uuid", self.principal.issuer, self.principal.subject),
+                TenantContext("not-a-uuid", self.principal.issuer, self.principal.subject, "operator"),
                 TENANT_A,
             )
 
