@@ -133,7 +133,14 @@ def make_handler(
                 return
             operation = _match_operation(contract, method, path.path)
             if operation is None:
-                self._send(404, {"error": "not_found"})
+                path_exists = any(
+                    _route_pattern(template).fullmatch(path.path)
+                    for template in contract["paths"]
+                )
+                if path_exists:
+                    self._send(405, {"error": "method_not_allowed"})
+                else:
+                    self._send(404, {"error": "not_found"})
                 return
 
             # Bound and parse body before identity work; no request content is
