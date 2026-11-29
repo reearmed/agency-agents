@@ -89,3 +89,12 @@ An additive `tenant_sqlite_repository.py` reference module provides a small tena
 Synthetic tests cover cross-tenant read/list isolation, identical record IDs across tenants, tenant-scoped idempotency, changed-intent replay rejection, duplicate records, forged contexts, bounded listing and symlink paths.
 
 This is not a migration, is not connected to the HTTP API, and does not replace `SQLiteControlPlane`. It has no production membership database, tenant role authorization, PostgreSQL/RLS implementation, hosted multi-process coordination or external security review. Do not point it at NOREVYO production data.
+
+
+## Local membership registry prototype
+
+A separate `SQLiteTenantMembershipStore` now provides a private, single-host membership registry. It maps verified identity issuer+subject pairs to tenant UUIDs and tenant roles, ignores disabled memberships, and fails closed if an identity has multiple active tenant memberships. The resolver can use `lookup_active_tenant` directly as its trusted membership callback.
+
+Synthetic tests cover single membership resolution, missing and disabled memberships, ambiguous multi-tenant identities, deactivation, duplicate membership and invalid role/identity/tenant values.
+
+This registry is a local reference only. It is not connected to an authenticated provisioning API, does not itself authenticate callers, and does not yet enforce the stored tenant role in `TenantContext` or API routes. Multi-tenant selection remains intentionally blocked. Do not use it for NOREVYO production identity or customer data.
