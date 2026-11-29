@@ -161,3 +161,21 @@ Hosted run [46289019743](https://github.com/reearmed/agency-agents/actions/runs/
 ## Latest exact-head verification
 
 The latest branch head at commit 9d18e13cfdafbdca8942a85baba94c4e60cabb00 was verified by hosted Actions run [46289125483](https://github.com/reearmed/agency-agents/actions/runs/46289125483). The run completed successfully with 198 Python tests, six JSON Schema fixtures, configuration/security policy checks, bootstrap safety harness and synthetic durable E2E all passing.
+
+
+## CI run-history audit — 2026-11-29
+
+Audited the 50 most recent Business OS workflow runs on `business-os/blueprint`: 20 succeeded, 4 failed, and 26 were cancelled. The cancellations are explained by the workflow's explicit `cancel-in-progress: true` concurrency policy: each newer push supersedes an in-progress run so stale trees do not consume runner time. They are not test failures. The high cancellation count was amplified by committing related documentation files one at a time; future related edits should be staged into one tree/commit and verified once at the final head.
+
+The four failed runs were traced to:
+- Earlier HTTP transport tests expected authentication responses on a route that returned 404 at that intermediate revision. The route/transport implementation and regression tests were subsequently corrected; later full-suite runs passed.
+- Tenant boundary accepted uppercase UUID text because UUID parsing normalized it. Canonical lowercase UUID enforcement was added and the tenant test suite passed.
+- A later hardening commit added a test that uppercased an all-numeric UUID fixture, which did not change the value. The fixture was corrected to uppercase a UUID containing alphabetic hex characters.
+
+Additional audit fixes in the current branch:
+- HTTP `Content-Length` decimal strings are length-bounded before integer conversion, preventing an oversized numeric header from causing an unhandled integer-conversion exception. A 5,000-digit regression test expects HTTP 413.
+- Tenant contexts now carry an internal resolver provenance seal. Directly constructed contexts are rejected, and resolved context tenant UUID, issuer and actor fields are revalidated before resource access. Regression tests cover forged and tampered contexts.
+
+Latest verified checkpoint before this audit note: commit `727a663d6be2c9a6379918f511b2cea1e924dcf0`, workflow run [46294503470](https://github.com/reearmed/agency-agents/actions/runs/46294503470), 201 Python tests passed, synthetic durable execution E2E passed. A documentation-only checkpoint commit will trigger one final exact-head CI run; use that final run as the authoritative status.
+
+Do not disable cancellation merely to make the history look cleaner: queued stale commits would create a backlog. Batch related repository writes, then inspect the single final-head run.

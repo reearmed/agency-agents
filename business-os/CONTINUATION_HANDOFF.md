@@ -220,3 +220,13 @@ This handoff preserves project context; it does not run agents in the background
 - Branch comparison: 464 commits ahead and 6 behind main; diverged. No PR exists. No merge or rebase was performed.
 - HTTP transport now has bounded worker concurrency and overload rejection, but only GET /healthz is implemented. Business routes remain 501.
 - Tenant resolver helper and unexecuted PostgreSQL DDL draft exist. The active persistence layer and HTTP API are not tenant-aware.
+
+## Latest audit checkpoint — 2026-11-29
+
+Completed a review of the 50 most recent CI runs and inspected logs for the failed jobs. The cancellations were caused by the configured latest-push-wins concurrency policy and a sequence of small per-file commits, not by test assertions. Four runs failed: two earlier route/auth expectation failures (later corrected), one uppercase UUID canonicalization defect (fixed), and one newly introduced test-fixture mistake where uppercasing a numeric-only UUID did not alter it (fixed).
+
+Two additional defensive fixes were committed:
+1. HTTP request Content-Length parsing now rejects overlong decimal values before integer conversion; regression test covers a 5,000-digit header and expects 413.
+2. TenantContext is now resolver-sealed; callers cannot manufacture a trusted context by directly constructing the dataclass. Tenant ID canonical form and actor/issuer fields are checked again at the resource boundary.
+
+Verified pre-documentation checkpoint: `727a663d6be2c9a6379918f511b2cea1e924dcf0`; run [46294503470](https://github.com/reearmed/agency-agents/actions/runs/46294503470) passed with 201 Python tests and synthetic durable execution E2E. The current documentation update is batched in one commit to avoid repeated cancelled CI runs. Confirm the latest exact-head run after this commit before treating it as the final verified checkpoint.
