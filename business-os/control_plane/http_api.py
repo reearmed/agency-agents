@@ -3,8 +3,9 @@
 Only GET /healthz is implemented. All other documented operations are
 authenticated and authorized against the server-owned OpenAPI contract, then
 return 501 until a reviewed handler is explicitly registered. Bind to loopback
-behind an independently configured TLS reverse proxy; this module provides no
-TLS, persistence wiring, tenant data access, or external adapters.
+behind an independently configured TLS reverse proxy; concurrency is bounded
+to 16 workers by default with a five-second socket timeout. This module provides
+no TLS, persistence wiring, tenant data access, or external adapters.
 """
 from __future__ import annotations
 
