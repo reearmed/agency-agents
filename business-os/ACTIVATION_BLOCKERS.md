@@ -19,11 +19,11 @@ This repository branch contains the design and agent instructions. It does not i
 
 ## Current state
 
-- Repository blueprint: created on `business-os/blueprint`; latest known head `18a9f1f866fc02774ea3cfda9f540b07f17a901f`.
+- Repository blueprint: created on `business-os/blueprint`; latest known verified CI head `e8e57909fbd0ec42f53fccecb2e474f8e7dcecaf`; tenant-boundary follow-up commits are now on the branch and awaiting CI.
 - Hosted CI: 188 Python tests plus schema/config/bootstrap/E2E checks passed on that exact commit in [run 46287582674](https://github.com/reearmed/agency-agents/actions/runs/46287582674).
 - Runtime: OpenClaw proposed; not installed or provisioned.
 - Database/queue: not provisioned.
-- Control plane: local/synthetic reference components exist for guardrails, SQLite persistence, signed approval grants, mock-only durable execution, identity verification, route authorization and a loopback HTTP transport shell. The HTTP business routes return 501; no deployed enforcement service or tenant-scoped API exists.
+- Control plane: local/synthetic reference components exist for guardrails, SQLite persistence, signed approval grants, mock-only durable execution, identity verification, route authorization and a loopback HTTP transport shell. The HTTP business routes return 501; a pure tenant membership resolver and cross-tenant comparison helper now exist with synthetic tests, but no membership store, tenant-owned persistence schema, tenant-scoped query layer or tenant-aware HTTP handler exists.
 - Integrations/credentials: not connected or authorized by this blueprint.
 - Schedules: disabled.
 - External actions: approval-gated or prohibited.
